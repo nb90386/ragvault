@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RagVault — AI Knowledge Base / RAG Workbench</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<style>
+:root{--bg:#080d1a;--surface:#0f1a2e;--card:#142240;--border:rgba(56,189,248,0.15);--cyan:#06b6d4;--cyan-glow:#22d3ee;--violet:#8b5cf6;--emerald:#34d399;--amber:#fbbf24;--red:#f87171;--text:#e2e8f0;--text-dim:#94a3b8;--text-muted:#64748b;--glass:rgba(15,26,46,0.7);--radius:14px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+a{color:var(--cyan-glow);text-decoration:none}
+canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0.3}
+.wrap{position:relative;z-index:1}
+.header{position:sticky;top:0;z-index:100;background:rgba(8,13,26,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem;color:var(--text)}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--cyan),var(--violet));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.nav{display:flex;align-items:center;gap:20px}
+.nav-link{color:var(--text-dim);font-size:0.9rem;cursor:pointer;transition:color 0.2s;background:none;border:none;font-family:inherit}
+.nav-link:hover,.nav-link.active{color:var(--cyan-glow)}
+.btn{padding:10px 22px;border-radius:10px;font-weight:600;font-size:0.9rem;cursor:pointer;border:none;transition:all 0.3s}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--violet));color:#fff;box-shadow:0 4px 20px rgba(6,182,212,0.3)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 30px rgba(6,182,212,0.4)}
+.btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--text)}
+.hero{padding:60px 32px 40px;text-align:center;max-width:700px;margin:0 auto}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.2);border-radius:50px;font-size:0.8rem;color:var(--cyan-glow);margin-bottom:20px}
+.hero h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;line-height:1.15;margin-bottom:14px;background:linear-gradient(135deg,#fff,var(--cyan-glow));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--text-dim);font-size:1rem;line-height:1.6}
+.section{padding:40px 32px;max-width:1100px;margin:0 auto}
+.section-title{font-size:1.4rem;font-weight:700;margin-bottom:6px}
+.section-sub{color:var(--text-dim);margin-bottom:24px;font-size:0.9rem}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+@media(max-width:768px){.grid-2,.grid-3{grid-template-columns:1fr}.header{padding:12px 16px}.nav{display:none}.section{padding:24px 16px}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;transition:all 0.3s}
+.card:hover{border-color:var(--cyan)}
+.card-title{font-weight:600;font-size:1.05rem;margin-bottom:8px}
+.card-meta{font-size:0.8rem;color:var(--text-muted);margin-bottom:12px}
+.card-text{color:var(--text-dim);font-size:0.85rem;line-height:1.5;max-height:100px;overflow:hidden}
+.score-bar{height:4px;background:rgba(56,189,248,0.1);border-radius:2px;margin-top:8px;overflow:hidden}
+.score-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:2px;transition:width 0.5s}
+textarea{width:100%;min-height:120px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:0.9rem;resize:vertical;font-family:inherit;outline:none;transition:border-color 0.3s;line-height:1.6}
+textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(6,182,212,0.15)}
+input[type=text],select{width:100%;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:0.9rem;outline:none;transition:border-color 0.3s;font-family:inherit}
+input:focus,select:focus{border-color:var(--cyan)}
+label{display:block;font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.form-group{margin-bottom:16px}
+.chunk-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;transition:all 0.3s}
+.chunk-card:hover{border-color:var(--cyan)}
+.chunk-index{font-size:0.7rem;color:var(--cyan);font-weight:700;margin-bottom:6px}
+.chunk-text{color:var(--text-dim);font-size:0.85rem;line-height:1.5}
+.chunk-score{font-size:0.75rem;color:var(--amber);margin-top:6px}
+.citation{background:rgba(6,182,212,0.08);border-left:3px solid var(--cyan);padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:10px}
+.citation-score{font-size:0.7rem;color:var(--cyan);font-weight:700}
+.answer-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-top:16px}
+.answer-box h3{color:var(--cyan);margin-bottom:10px;font-size:0.9rem}
+.answer-text{color:var(--text);line-height:1.6;font-size:0.95rem}
+.compare-table{width:100%;border-collapse:collapse}
+.compare-table th{text-align:left;padding:10px 14px;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);border-bottom:1px solid var(--border)}
+.compare-table td{padding:12px 14px;border-bottom:1px solid rgba(56,189,248,0.08);font-size:0.85rem}
+.compare-table tr:hover td{background:rgba(6,182,212,0.04)}
+.viz-canvas{width:100%;height:300px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.footer{padding:40px 32px;text-align:center;border-top:1px solid var(--border);color:var(--text-muted);font-size:0.85rem}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="wrap">
+<header class="header">
+  <div class="logo"><div class="logo-icon">📚</div>RagVault</div>
+  <nav class="nav">
+    <button class="nav-link active" onclick="showTab('library')" id="tab-lib">Library</button>
+    <button class="nav-link" onclick="showTab('search')" id="tab-search">Search</button>
+    <button class="nav-link" onclick="showTab('ask')" id="tab-ask">Q&A</button>
+    <button class="nav-link" onclick="showTab('compare')" id="tab-compare">Compare</button>
+    <button class="btn btn-primary" onclick="showTab('upload')">+ Upload</button>
+  </nav>
+</header>
+
+<!-- Upload -->
+<div id="tab-upload" class="section hidden">
+  <h2 class="section-title">Upload Document</h2>
+  <p class="section-sub">Add a document to your knowledge base</p>
+  <div class="card" style="max-width:700px">
+    <div class="form-group"><label>Title</label><input type="text" id="docTitle" placeholder="e.g., Product Documentation"></div>
+    <div class="form-group"><label>Content</label><textarea id="docContent" placeholder="Paste your document text here..."></textarea></div>
+    <div class="form-group"><label>Chunking Strategy</label>
+      <select id="docStrategy">
+        <option value="sentence">Sentence Boundary (recommended)</option>
+        <option value="fixed">Fixed Size (200 words)</option>
+        <option value="paragraph">Paragraph Boundary</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="uploadDoc()">Index Document</button>
+  </div>
+</div>
+
+<!-- Library -->
+<div id="tab-library" class="section">
+  <h2 class="section-title">Document Library</h2>
+  <p class="section-sub" id="libCount">Loading...</p>
+  <div class="grid-3" id="libGrid"></div>
+</div>
+
+<!-- Search -->
+<div id="tab-search" class="section hidden">
+  <h2 class="section-title">Semantic Search</h2>
+  <p class="section-sub">Search across all indexed documents</p>
+  <div class="form-group"><input type="text" id="searchQuery" placeholder="Enter your search query..." onkeydown="if(event.key==='Enter')doSearch()"></div>
+  <button class="btn btn-primary" onclick="doSearch()" style="margin-bottom:24px">Search</button>
+  <div id="searchResults"></div>
+</div>
+
+<!-- Q&A -->
+<div id="tab-ask" class="section hidden">
+  <h2 class="section-title">Ask a Question</h2>
+  <p class="section-sub">Get answers with citations from your documents</p>
+  <div class="form-group"><input type="text" id="askQuery" placeholder="What would you like to know?" onkeydown="if(event.key==='Enter')doAsk()"></div>
+  <button class="btn btn-primary" onclick="doAsk()" style="margin-bottom:24px">Ask</button>
+  <div id="askResults"></div>
+</div>
+
+<!-- Compare -->
+<div id="tab-compare" class="section hidden">
+  <h2 class="section-title">Compare Chunking Strategies</h2>
+  <p class="section-sub">See how different strategies split your document</p>
+  <div class="form-group">
+    <label>Select Document</label>
+    <select id="compareDoc" onchange="doCompare()"><option value="">-- Select --</option></select>
+  </div>
+  <div id="compareResults"></div>
+</div>
+
+<footer class="footer">RagVault — AI Knowledge Base / RAG Workbench • FastAPI + TF-IDF + Vanilla JS</footer>
+</div>
+
+<script>
+const API=window.location.origin+'/api';
+// Particles
+const canvas=document.getElementById('bg'),ctx=canvas.getContext('2d');
+let pts=[];
+function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+for(let i=0;i<50;i++)pts.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,vx:(Math.random()-0.5)*0.25,vy:(Math.random()-0.5)*0.25,r:Math.random()*2+0.5,o:Math.random()*0.3+0.1});
+(function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>canvas.width)p.vx*=-1;if(p.y<0||p.y>canvas.height)p.vy*=-1;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(6,182,212,${p.o})`;ctx.fill()});
+  for(let i=0;i<pts.length;i++){for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(6,182,212,${0.05*(1-d/100)})`;ctx.stroke()}}}
+  requestAnimationFrame(draw);
+})();
+
+function showTab(t){
+  ['upload','library','search','ask','compare'].forEach(x=>{
+    document.getElementById('tab-'+x).style.display=x===t?'block':'none';
+    const btn=document.getElementById('tab-'+x);
+    if(btn)btn.classList.toggle('active',x===t);
+  });
+  if(t==='library')loadLib();
+  if(t==='compare')loadCompareDocs();
+}
+
+async function loadLib(){
+  try{
+    const docs=await(await fetch(API+'/documents')).json();
+    document.getElementById('libCount').textContent=`${docs.length} document${docs.length!==1?'s':''} indexed`;
+    const g=document.getElementById('libGrid');
+    if(!docs.length){g.innerHTML='<div style="color:var(--text-muted);padding:40px;text-align:center;grid-column:1/-1">No documents yet. Upload your first document above.</div>';return}
+    g.innerHTML=docs.map(d=>`<div class="card">
+      <div class="card-title">${d.title}</div>
+      <div class="card-meta">${d.chunk_count} chunks • ${new Date(d.created_at).toLocaleDateString()}</div>
+      <div class="card-text">Indexed with ${d.chunk_count} searchable chunks using TF-IDF vectorization.</div>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="viewDoc(${d.id})">View Chunks →</button>
+    </div>`).join('');
+  }catch(e){console.error(e)}
+}
+
+async function uploadDoc(){
+  const title=document.getElementById('docTitle').value.trim()||'Untitled';
+  const content=document.getElementById('docContent').value.trim();
+  const strategy=document.getElementById('docStrategy').value;
+  if(!content){alert('Please enter document content');return}
+  try{
+    const r=await fetch(API+'/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,content,strategy})});
+    const d=await r.json();
+    document.getElementById('docTitle').value='';
+    document.getElementById('docContent').value='';
+    alert(`Indexed "${d.title}" with ${d.chunk_count} chunks!`);
+    showTab('library');
+  }catch(e){alert('Upload failed: '+e.message)}
+}
+
+async function viewDoc(id){
+  try{
+    const d=await(await fetch(API+'/documents/'+id)).json();
+    const g=document.getElementById('libGrid');
+    g.innerHTML=`<div style="grid-column:1/-1"><button class="btn btn-ghost" onclick="loadLib()" style="margin-bottom:16px">← Back to Library</button></div>`+
+      d.chunks.map(c=>`<div class="chunk-card" style="grid-column:1/-1">
+        <div class="chunk-index">Chunk ${c.chunk_index+1} • ${c.strategy}</div>
+        <div class="chunk-text">${c.text}</div>
+      </div>`).join('');
+  }catch(e){console.error(e)}
+}
+
+async function doSearch(){
+  const query=document.getElementById('searchQuery').value.trim();
+  if(!query){alert('Enter a search query');return}
+  const r=await fetch(API+'/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,top_k:8})});
+  const data=await r.json();
+  const el=document.getElementById('searchResults');
+  if(!data.results.length){el.innerHTML='<div style="color:var(--text-muted);padding:20px">No results found. Try different keywords or upload documents first.</div>';return}
+  el.innerHTML=`<p style="color:var(--text-dim);margin-bottom:16px">${data.results.length} results from ${data.total_chunks_searched} chunks</p>`+
+    data.results.map(r=>`<div class="chunk-card">
+      <div class="chunk-score">Score: ${r.score.toFixed(4)}</div>
+      <div class="chunk-text">${r.text}</div>
+      <div class="score-bar"><div class="score-fill" style="width:${Math.min(r.score*100,100)}%"></div></div>
+    </div>`).join('');
+}
+
+async function doAsk(){
+  const query=document.getElementById('askQuery').value.trim();
+  if(!query){alert('Enter a question');return}
+  const r=await fetch(API+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})});
+  const data=await r.json();
+  const el=document.getElementById('askResults');
+  el.innerHTML=`<div class="answer-box">
+    <h3>Answer</h3>
+    <div class="answer-text">${data.answer}</div>
+  </div>
+  <h3 style="margin:20px 0 12px;font-size:0.9rem;color:var(--cyan)">Citations</h3>`+
+    data.citations.map(c=>`<div class="citation">
+      <div class="citation-score">Score: ${c.score} • Chunk ${c.chunk_index+1}</div>
+      <div style="color:var(--text-dim);font-size:0.85rem;margin-top:4px">${c.text}...</div>
+    </div>`).join('');
+}
+
+async function loadCompareDocs(){
+  const docs=await(await fetch(API+'/documents')).json();
+  document.getElementById('compareDoc').innerHTML='<option value="">-- Select --</option>'+
+    docs.map(d=>`<option value="${d.id}">${d.title} (${d.chunk_count} chunks)</option>`).join('');
+}
+
+async function doCompare(){
+  const docId=document.getElementById('compareDoc').value;
+  if(!docId)return;
+  const data=await(await fetch(API+'/compare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_id:parseInt(docId)})})).json();
+  const comp=data.comparisons;
+  const el=document.getElementById('compareResults');
+  let html=`<table class="compare-table"><thead><tr><th>Strategy</th><th>Chunks</th><th>Avg Length</th><th>Sample</th></tr></thead><tbody>`;
+  for(const [name,Object] of Object.entries(comp)){
+    html+=`<tr><td><strong style="color:var(--cyan)">${name}</strong></td><td>${Object.chunk_count}</td><td>${Object.avg_chunk_length} chars</td><td style="max-width:300px;font-size:0.8rem;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${Object.sample_chunks[0]||''}</td></tr>`;
+  }
+  html+=`</tbody></table>`;
+  // Sample chunks
+  html+=`<div class="grid-3" style="margin-top:24px">`;
+  for(const [name,Object] of Object.entries(comp)){
+    html+=`<div class="card"><div class="card-title" style="color:var(--cyan)">${name}</div><div class="card-meta">${Object.chunk_count} chunks</div>`;
+    Object.sample_chunks.forEach((c,i)=>{html+=`<div class="chunk-card"><div class="chunk-index">Chunk ${i+1}</div><div class="chunk-text">${c.substring(0,150)}...</div></div>`});
+    html+=`</div>`;
+  }
+  html+=`</div>`;
+  el.innerHTML=html;
+}
+
+// Load sample doc on first visit
+(async()=>{
+  const docs=await(await fetch(API+'/documents')).json();
+  if(!docs.length){
+    await fetch(API+'/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      title:'BetterDesk Product Overview',
+      content:`BetterDesk is an AI front desk and customer communication system for small businesses. It helps small businesses answer faster, capture more leads, handle missed calls, follow up automatically, qualify customers, book appointments, request reviews, organize conversations, track leads, save admin time, and reduce missed revenue. BetterDesk works for dentists, med spas, contractors, HVAC companies, plumbers, salons, auto shops, cleaning companies, fitness studios, real estate teams, agencies, and local service businesses. The platform uses AI to respond to customer inquiries via text, email, and phone. When a customer calls after hours, BetterDesk answers immediately, qualifies the lead, offers appointment times, and books the appointment. The business owner sees every lead, message, booking, and follow-up in one calm dashboard. BetterDesk integrates with existing phone systems and CRMs. Pricing starts at $299 per month for the Starter plan, $599 for Growth, and $999 for Scale. The Growth plan is the most popular choice for small businesses. BetterDesk was founded to solve the problem of missed calls and slow responses in local service businesses. Studies show that 85% of customers don't call back if they reach voicemail. BetterDesk ensures no lead goes unanswered.`,
+      strategy:'sentence'
+    })});
+  }
+  loadLib();
+})();
+</script>
+</body>
+</html>
